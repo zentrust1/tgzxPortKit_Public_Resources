@@ -54,7 +54,11 @@ DEVICE_SUPER_IMAGE=true
 DEVICE_SUPER_SIZE=9654231040
 
 # --- Filesystem output --------------------------------------------------------
-DEVICE_IMAGE_OUTPUT_FILESYSTEM=ext4
+# Debug juga EROFS (bukan ext4): terukur di run debug pertama, image ext4
+# butuh 10933645312 byte super — melebihi DEVICE_SUPER_SIZE 9654231040.
+# EROFS terkompresi muat; efek sampingnya partisi read-only saat testing,
+# tapi semua perbaikan memang lewat script di build, bukan edit di HP.
+DEVICE_IMAGE_OUTPUT_FILESYSTEM=erofs
 DEVICE_IMAGE_RELEASE_OUTPUT_FILESYSTEM=erofs
 
 # --- Release package ----------------------------------------------------------
