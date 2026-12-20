@@ -435,6 +435,20 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      # Salinan tunggal system_ext.img agar bisa di-flash saja tanpa
+      # mengunduh super.img utuh bila hanya partisi itu yang diperbaiki
+      # (kasus kemarin: EROFS system_ext ditolak kernel 5.10, versi baru
+      # dibangun ext4). Flash saja butuh resize-logical-partition dulu
+      # karena ukuran ext4 > partisi EROFS lama di super.
+      - name: Upload artifact partisi system_ext saja
+        if: inputs.probe_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: partition-system_ext-${{ github.run_number }}
+          path: work/out/**/images/system_ext.img
+          retention-days: 7
+          if-no-files-found: warn
+
       # Kirim hasil ke Telegram lewat bot (secret TELEGRAM_BOT_TOKEN +
       # TELEGRAM_CHAT_ID). Selalu jalan (juga saat build gagal, untuk
       # notifikasi) kecuali mode off/probe; secret kosong = dilewati.
