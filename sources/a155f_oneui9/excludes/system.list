@@ -26,10 +26,7 @@ system/app/ARZone
 system/priv-app/ARZone
 system/app/AREmoji
 system/priv-app/AREmoji
-system/app/GamePlugins
-system/priv-app/GamePlugins
-system/app/GameLauncher
-system/priv-app/GameLauncher
+# GameLauncher/GamePlugins TIDAK dibuang: GameHub dipertahankan sesuai permintaan.
 
 # --- Bixby voice input saja (agent inti menyusul di release) -----------------
 system/app/BixbyVoiceInput
