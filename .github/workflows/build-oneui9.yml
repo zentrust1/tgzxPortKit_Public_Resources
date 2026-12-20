@@ -166,6 +166,7 @@ jobs:
       # ulang. Key versi manual: naikkan v1->v2 bila secret URL diganti ke
       # build firmware lain, atau hapus cache lama dengan `gh cache delete`.
       - name: Cache firmware Samsung
+        id: cache-fw
         uses: actions/cache@v4
         with:
           path: sources/a155f_oneui9/images/firmware.zip
@@ -206,6 +207,17 @@ jobs:
               "firmware stock Advan X1" \
               "DEVICE_FIRMWARE_URL"
           fi
+
+      # Simpan cache SEKARANG (bukan di post-job): cache post-job hanya
+      # tersimpan bila job sukses, padahal build bisa gagal setelah unduhan
+      # berhasil — tanpa ini link sf01 yang berkuota akan terunduh ulang
+      # setiap run sampai kuotanya habis (terjadi: HTTP 429).
+      - name: Simpan cache firmware Samsung
+        if: steps.cache-fw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: sources/a155f_oneui9/images/firmware.zip
+          key: fw-samsung-a155f-oneui9-v1
 
       - name: Probe firmware Samsung (SDK, partisi, layout)
         if: inputs.probe_only == true
@@ -272,6 +284,10 @@ jobs:
           if [ -n "$SISTEM" ]; then
             echo "== root image system ($SISTEM) — SAR bila ada entri 'system' ==" | tee probe/system-root.txt
             tgzx utils ls "$SISTEM" | tee -a probe/system-root.txt || true
+            echo "== isi system/app ==" > probe/apps.txt
+            tgzx utils ls "$SISTEM" system/app 2>/dev/null | tee -a probe/apps.txt || true
+            echo "== isi system/priv-app ==" >> probe/apps.txt
+            tgzx utils ls "$SISTEM" system/priv-app 2>/dev/null | tee -a probe/apps.txt || true
             {
               tgzx utils cat "$SISTEM" system/build.prop 2>/dev/null \
                 || tgzx utils cat "$SISTEM" build.prop 2>/dev/null \
@@ -283,7 +299,7 @@ jobs:
           {
             echo "## Probe One UI 9 / SM-A155F"
             echo '```text'
-            cat probe/partitions.txt probe/system-root.txt probe/buildprop.txt 2>/dev/null
+            cat probe/partitions.txt probe/system-root.txt probe/buildprop.txt probe/apps.txt 2>/dev/null
             echo '```'
             echo "SDK harus 37 dan device recipe ada di base_devices/sdk37/advan_x1."
             echo "Layout system: bila root image berisi folder 'system', SOURCE_SYSTEM_AS_ROOT=true sudah benar."

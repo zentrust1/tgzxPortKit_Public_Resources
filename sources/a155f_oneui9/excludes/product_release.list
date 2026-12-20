@@ -1,0 +1,19 @@
+# Exclude list product One UI 9 — build RELEASE.
+# Pengganti product.list untuk release: isinya sama dengan debug ditambah
+# layanan Samsung di product yang tidak dibutuhkan user Indonesia di Advan.
+# Path yang tidak ada di firmware dilewati senyap.
+
+app/Facebook
+app/Instagram
+app/Netflix_stub
+app/Spotify_stub
+priv-app/FacebookAppManager
+priv-app/FacebookServices
+priv-app/InstagramServices
+etc/carrier
+
+# --- Tambahan release -------------------------------------------------------------
+priv-app/SamsungFree
+app/SamsungFree
+priv-app/GalaxyThemes
+app/GalaxyThemes

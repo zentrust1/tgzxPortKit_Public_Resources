@@ -1,3 +1,88 @@
 # Exclude list system One UI 9 — build RELEASE.
-# Sama seperti system.list untuk debug; tambah di sini yang hanya dibuang
-# untuk rilis. Rules sama dengan system.list.
+# File ini dipakai PENGGANTI system.list pada build release, jadi isinya
+# harus memuat semua entri debug ditambah pembersihan agresif di bawah.
+# Path tidak ada di firmware = dilewati senyap.
+
+# --- Sama dengan debug: consumer junk ----------------------------------------
+system/app/SamsungGlobalGoals
+system/priv-app/SamsungGlobalGoals
+system/app/KidsHome
+system/priv-app/KidsHome
+system/app/SamsungKids
+system/priv-app/SamsungKids
+system/app/ARZone
+system/priv-app/ARZone
+system/app/AREmoji
+system/priv-app/AREmoji
+system/app/GamePlugins
+system/priv-app/GamePlugins
+system/app/GameLauncher
+system/priv-app/GameLauncher
+system/app/BixbyVoiceInput
+system/priv-app/BixbyVoiceInput
+system/app/BixbyWakeup
+system/priv-app/BixbyWakeup
+system/app/SamsungFree
+system/priv-app/SamsungFree
+system/app/SamsungDaily
+system/priv-app/SamsungDaily
+
+# --- Agresif release: Bixby inti ----------------------------------------------
+system/app/BixbyAgent
+system/priv-app/BixbyAgent
+system/app/Bixby
+system/priv-app/Bixby
+
+# --- Galaxy Store / Themes / akun Samsung --------------------------------------
+system/app/SamsungGalaxyApp
+system/priv-app/SamsungGalaxyApp
+system/app/GalaxyStore
+system/priv-app/GalaxyStore
+system/app/GalaxyThemes
+system/priv-app/GalaxyThemes
+system/app/SamsungAccount
+system/priv-app/SamsungAccount
+
+# --- Samsung Pass / Pay / Wallet (butuh Knox+TEE Samsung, tidak jalan di MTK) --
+system/app/SamsungPass
+system/priv-app/SamsungPass
+system/app/SamsungPay
+system/priv-app/SamsungPay
+system/app/SBPay
+system/priv-app/SBPay
+system/app/SamsungWallet
+system/priv-app/SamsungWallet
+
+# --- KnoxGuard (pengunci carrier, bukan Knox sistem) -----------------------------
+system/app/KnoxGuard
+system/priv-app/KnoxGuard
+
+# --- SmartThings / QuickShare / Link to Windows ------------------------------------
+system/app/SmartThings
+system/priv-app/SmartThings
+system/app/LinkSharing
+system/priv-app/LinkSharing
+system/app/LinkToWindows
+system/priv-app/LinkToWindows
+
+# --- Aplikasi bawaan Samsung yang tergantikan app user ------------------------------
+system/app/SBrowser
+system/priv-app/SBrowser
+system/app/SamsungInternet
+system/priv-app/SamsungInternet
+system/app/VideoLibrary
+system/priv-app/VideoLibrary
+system/app/Email
+system/priv-app/Email
+system/app/SCalendar
+system/priv-app/SCalendar
+system/app/SamsungCalendar
+system/priv-app/SamsungCalendar
+system/app/Reminder
+system/priv-app/Reminder
+
+# CATATAN yang SENGAJA tidak dibuang walau terasa bloat:
+# SamsungCamera, SamsungDialer/InCallUI, SecContacts, MessagingService,
+# SystemUI, SecSettings, TelephonyUI — membuangnya menghilangkan fungsi
+# inti karena belum ada pengganti dari stock Advan. Tangani per fungsi
+# dari boot log, bukan dari daftar tebakan ini.

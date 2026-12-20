@@ -1,12 +1,44 @@
-# Exclude list system One UI 9 — build DEBUG.
-# Path relatif ke puncak image system; karena Samsung system-as-root,
-# path diawali system/. Satu path per baris, baris kosong/# diabaikan.
-# Path yang tidak ada tidak masalah.
+# Exclude list system One UI 9 — build DEBUG (dan dasar release).
+# Path relatif ke puncak image system; Samsung system-as-root, jadi semua
+# path diawali system/. Path yang tidak ada di firmware dilewati senyap,
+# jadi nama kandidat di bawah aman ditulis walau beda versi One UI.
 #
-# Isi setelah melihat isi firmware pertama kali (probe). Kandidat yang umum
-# dibuang pada port One UI ke vendor non-Samsung — verifikasi satu per satu
-# dengan `tgzx utils ls` sebelum mengaktifkan:
+# DEBUG hanya membuang bloat yang jelas tidak dibutuhkan untuk boot-test
+# pertama. Aplikasi yang masih mungkin dirujuk framework/settings
+# (SamsungAccount, Bixby inti, Galaxy Store, SmartThings, SamsungPay,
+# browser, kalender) SENGAJA dipertahankan di debug dan baru dibuang
+# di system_release.list — supaya boot pertama gagal karena sebab yang
+# jelas, bukan karena provider hilang.
 #
-#system/app/SamsungAccount
-#system/priv-app/KnoxGuard
-#system/priv-app/SamsungCamera
+# Setelah run probe berikutnya (ia kini juga melist isi system/app dan
+# system/priv-app), path di file ini bisa dikoreksi persis dari daftar itu.
+
+# --- Consumer junk / demo ----------------------------------------------------
+system/app/SamsungGlobalGoals
+system/priv-app/SamsungGlobalGoals
+system/app/KidsHome
+system/priv-app/KidsHome
+system/app/SamsungKids
+system/priv-app/SamsungKids
+
+# --- AR / emoji / game (fitur Samsung yang tidak ada HAL-nya di Advan) -------
+system/app/ARZone
+system/priv-app/ARZone
+system/app/AREmoji
+system/priv-app/AREmoji
+system/app/GamePlugins
+system/priv-app/GamePlugins
+system/app/GameLauncher
+system/priv-app/GameLauncher
+
+# --- Bixby voice input saja (agent inti menyusul di release) -----------------
+system/app/BixbyVoiceInput
+system/priv-app/BixbyVoiceInput
+system/app/BixbyWakeup
+system/priv-app/BixbyWakeup
+
+# --- Samsung Free / Daily (feed berita, bukan kebutuhan sistem) --------------
+system/app/SamsungFree
+system/priv-app/SamsungFree
+system/app/SamsungDaily
+system/priv-app/SamsungDaily

@@ -1,0 +1,17 @@
+# Exclude list product One UI 9 — build DEBUG.
+# Path relatif ke puncak image product (tanpa prefix).
+# Product Samsung banyak berisi stub installer dan layanan carrier negara
+# asal; keduanya tidak dibutuhkan untuk boot-test dan sebagian tidak
+# terinstall sama sekali di region lain (path hilang = dilewati).
+
+# --- Stub installer pihak ketiga ----------------------------------------------
+app/Facebook
+app/Instagram
+app/Netflix_stub
+app/Spotify_stub
+priv-app/FacebookAppManager
+priv-app/FacebookServices
+priv-app/InstagramServices
+
+# --- Carrier / region branding ---------------------------------------------------
+etc/carrier
