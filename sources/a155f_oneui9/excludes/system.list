@@ -1,0 +1,12 @@
+# Exclude list system One UI 9 — build DEBUG.
+# Path relatif ke puncak image system; karena Samsung system-as-root,
+# path diawali system/. Satu path per baris, baris kosong/# diabaikan.
+# Path yang tidak ada tidak masalah.
+#
+# Isi setelah melihat isi firmware pertama kali (probe). Kandidat yang umum
+# dibuang pada port One UI ke vendor non-Samsung — verifikasi satu per satu
+# dengan `tgzx utils ls` sebelum mengaktifkan:
+#
+#system/app/SamsungAccount
+#system/priv-app/KnoxGuard
+#system/priv-app/SamsungCamera

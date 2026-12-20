@@ -1,0 +1,50 @@
+# ============================================================================
+# sources/a155f_oneui9/config
+# Source ROM: Samsung Galaxy A15 (SM-A155F), One UI 9 / Android 17 (API 37)
+# ============================================================================
+
+SOURCE_NAME=Samsung Galaxy A15 SM-A155F One UI 9 (Android 17)
+
+# Firmware yang diunduh workflow SELALU disimpan dengan nama ini di images/.
+# Isinya boleh firmware.zip Samsung utuh (ada AP_*.tar.md5 + BL/CP/CSC) atau
+# AP_*.tar.md5 saja — tgzx mengenali isinya dari magic bytes, bukan nama file,
+# lalu mengambil super.img (atau AP tar) di dalamnya. Lihat
+# crates/tgzx-pipeline/src/firmware.rs (find_ap_tar) di tgzxPortKit-CLI.
+SOURCE_IMAGE_FILE=firmware.zip
+
+# Partition di super.img Samsung bernama system_a, product_a, dst.
+SOURCE_AB_SLOT=true
+
+# System Samsung modern adalah system-as-root: file-nya di dalam folder
+# system/ pada image system. VERIFIKASI dari run probe pertama:
+#   tgzx utils ls <parts>/system_a.img        (harus ada entri "system")
+# Kalau ternyata file aplikasi langsung di root image, ubah ke false.
+SOURCE_SYSTEM_AS_ROOT=true
+
+# Semua partisi sumber yang dibaca build/scripts. Partisi yang tidak ada di
+# firmware hanya menjadi warning ("skipped"), kecuali yang ada di
+# SOURCE_COPY_IMAGE (itu error). Jadi aman memasukkan kandidat di sini.
+SOURCE_MAKE_FILE=product,system,system_ext,odm,vendor,vendor_dlkm,odm_dlkm
+
+# Sisi system yang diambil dari Samsung: system, system_ext, product.
+# odm TIDAK diambil sebagai partisi terpisah: super Advan X1 tidak punya
+# partisi odm (hanya odm_dlkm). File odm Samsung yang benar-benar dibutuhkan
+# disalin script dari odm_src bila perlu (lihat vendor.advan_x1.sh).
+SOURCE_COPY_IMAGE=product,system,system_ext
+
+# Partisi sumber yang digabung ke root system target. Samsung menaruh
+# folder prism/region DI DALAM image system-nya sendiri (bukan partisi
+# terpisah), jadi baris ini dikosongkan dulu. Aktifkan hanya bila probe
+# menunjukkan partisi terpisah (mis. di beberapa CSC ada partisi khusus).
+#SOURCE_EMBED_SYSTEM_IMAGE=
+
+# Android 17 di luar rentang reodex tgzx (didukung s.d. Android 16), jadi
+# odex yang basi setelah patch jar dihapus saja: first-boot meng-compile
+# ulang sendiri (lambat, tapi aman). Device config juga menetapkan hal yang
+# sama dan menang atas nilai ini.
+SOURCE_REODEX=deodex
+
+# Ruang ekstra untuk image ext4 build debug (byte). Jaga-jaga script nanti
+# menambah file; build berhenti jelas bila totalnya melebihi DEVICE_SUPER_SIZE.
+SOURCE_PARTITION_SYSTEM_EXTRA_SIZE=134217728
+SOURCE_PARTITION_PRODUCT_EXTRA_SIZE=67108864

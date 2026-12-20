@@ -1,0 +1,9 @@
+# Extra image untuk release zip device advan_x1.
+# Format & aturan: lihat common/global/release/README.md dan config sample.
+# Folder images/ di sebelah file ini sengaja tidak dibuat: zip hanya
+# menulis partisi super (system/product/system_ext/vendor/vendor_dlkm/
+# odm_dlkm) ke slot aktif, boot/dtbo di HP tidak disentuh.
+#
+# Bila nanti boot Advan stock mau ikut di-flash dari zip, cara yang
+# didukung tgzx adalah DEVICE_BOOT_IMAGE=boot di ../config (lihat
+# komentar di sana) — bukan menaruh boot.img manual di sini.

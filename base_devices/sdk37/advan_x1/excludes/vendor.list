@@ -1,0 +1,4 @@
+# Exclude list vendor stock Advan X1 — build DEBUG.
+# Path relatif ke puncak image vendor. Kosong dulu: vendor stock dipakai
+# apa adanya, perubahan dilakukan script vendor.sh / vendor.<device>.sh.
+# Rules: lihat sources/a155f_oneui9/excludes/system.list.

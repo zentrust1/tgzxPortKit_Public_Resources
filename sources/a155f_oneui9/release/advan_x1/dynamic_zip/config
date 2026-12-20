@@ -1,0 +1,9 @@
+# Extra image untuk release zip pasangan a155f_oneui9 + advan_x1.
+# Format: <nama file>=<partisi tujuan> — file-nya di folder images/ sebelah
+# file ini. Folder itu BELUM ada, jadi zip tidak membawa extra image:
+# boot/dtbo HP tidak disentuh updater (kernel stock Advan tetap dipakai).
+#
+# JANGAN PERNAH memasukkan boot.img Samsung di sini — boot itu untuk
+# hardware A15, bukan Advan X1. Bila nanti mau zip ikut mem-flash boot
+# Advan, aktifkan DEVICE_BOOT_IMAGE di config device (lihat komentarnya)
+# dan hasilnya ditangani tgzx otomatis.

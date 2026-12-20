@@ -1,0 +1,324 @@
+# Port Samsung SM-A155F One UI 9 (Android 17) ke Advan X1 dengan tgzx.
+#
+# Cara pakai (sekali saja):
+#   1. Settings > Secrets and variables > Actions, buat secret:
+#        SOURCE_FIRMWARE_URL  link unduh firmware SM-A155F One UI 9
+#                             (firmware.zip utuh atau AP_*.tar.md5; CSC XID
+#                             bila sudah rilis untuk region itu) — workflow
+#                             menyimpannya sebagai images/firmware.zip
+#        DEVICE_FIRMWARE_URL  link unduh firmware stock Advan X1 — disimpan
+#                             sebagai images/super.img
+#      Link boleh juga diisi per-run di input workflow_dispatch di bawah
+#      (input menang atas secret). Link dari samfw/SamMobile biasanya
+#      diblokir Cloudflare untuk bot — pakai mirror langsung (HF/drive
+#      publik/dll) yang bisa di-curl tanpa login.
+#   2. Actions > workflow ini > Run workflow:
+#        probe_only=true  -> unduh + lapor SDK/partisi/layout, lalu berhenti
+#        build_type=debug -> super.img ext4 untuk fastboot (testing boot)
+#        build_type=release -> zip flashable recovery (format data br,
+#                             tanpa kunci; lihat catatan tbp di bawah)
+#   3. Unduh hasil dari Artifacts di halaman run.
+#
+# tbp (opsional): config device saat ini DEVICE_RELEASE_NEW_DATA_FORMAT=br.
+# Bila diganti tbp, buat secret TBP_KEY_B64 = base64 dari ~/.config/tgzx/tbp.key
+# hasil `tgzx key init` di mesin lokal. Workflow akan memakainya bila ada.
+
+name: Port One UI 9 SM-A155F ke Advan X1
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "Jenis build: debug (super.img ext4) atau release (zip recovery)"
+        type: choice
+        required: true
+        default: debug
+        options:
+          - debug
+          - release
+      probe_only:
+        description: "Hanya unduh firmware Samsung dan lapor SDK + partisi + layout system, lalu berhenti (tanpa build)"
+        type: boolean
+        required: false
+        default: false
+      source_firmware_url:
+        description: "URL firmware SM-A155F One UI 9 (kosong = pakai secret SOURCE_FIRMWARE_URL)"
+        type: string
+        required: false
+        default: ""
+      device_firmware_url:
+        description: "URL firmware stock Advan X1 (kosong = pakai secret DEVICE_FIRMWARE_URL)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-oneui9-${{ inputs.build_type }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: tgzx make a155f_oneui9 advan_x1 (${{ inputs.build_type }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      SOURCE_FIRMWARE_URL: ${{ inputs.source_firmware_url || secrets.SOURCE_FIRMWARE_URL }}
+      DEVICE_FIRMWARE_URL: ${{ inputs.device_firmware_url || secrets.DEVICE_FIRMWARE_URL }}
+      TBP_KEY_B64: ${{ secrets.TBP_KEY_B64 }}
+      PROBE_ONLY: ${{ inputs.probe_only }}
+    steps:
+      - name: Checkout resources (recipe)
+        uses: actions/checkout@v4
+
+      - name: Cek URL firmware sudah diisi (gagal cepat)
+        shell: bash
+        run: |
+          ADA_KOSONG=0
+          if [ -z "$SOURCE_FIRMWARE_URL" ]; then
+            echo "::error::SOURCE_FIRMWARE_URL kosong. Isi secret SOURCE_FIRMWARE_URL (Settings > Secrets and variables > Actions) atau parameter source_firmware_url saat Run workflow."
+            ADA_KOSONG=1
+          fi
+          if [ -z "$DEVICE_FIRMWARE_URL" ]; then
+            echo "::error::DEVICE_FIRMWARE_URL kosong. Isi secret DEVICE_FIRMWARE_URL atau parameter device_firmware_url saat Run workflow."
+            ADA_KOSONG=1
+          fi
+          if [ "$ADA_KOSONG" = "1" ]; then
+            echo "::error::Firmware belum tersedia, build dihentikan DI AWAL sebelum compile apa pun. Dua link itu satu-satunya yang harus kamu isi manual — sisanya workflow yang mengerjakan."
+            exit 1
+          fi
+          echo "Kedua URL firmware terisi."
+
+      - name: Bebaskan disk runner
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Info disk awal
+        run: |
+          df -h
+          echo "Sisa disk sebelum build (GB):"
+          df --output=avail -BG . | tail -1 || true
+
+      - name: Install tools sistem (unzip, lz4, jq, protoc)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler
+
+      - name: Setup Java 21 (untuk tools fetch)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Checkout tgzxPortKit-CLI
+        uses: actions/checkout@v4
+        with:
+          repository: zentrust1/tgzxPortKit-CLI
+          ref: main
+          path: tgzx-cli
+
+      - name: Cache cargo + target tgzx
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tgzx-cli/target
+          key: ${{ runner.os }}-tgzx-${{ hashFiles('tgzx-cli/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-tgzx-
+
+      - name: Build tgzx dan fetch tools java
+        run: |
+          cargo build --release --manifest-path tgzx-cli/Cargo.toml -p tgzx-cli
+          mkdir -p "$HOME/.local/bin"
+          cp tgzx-cli/target/release/tgzx "$HOME/.local/bin/tgzx"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          tgzx --version
+          tgzx tools fetch apkeditor apktool smali
+          tgzx tools check --resources resources || true
+
+      - name: Siapkan kunci tbp bila secret ada
+        run: |
+          if [ -n "$TBP_KEY_B64" ]; then
+            mkdir -p "$HOME/.config/tgzx"
+            printf '%s' "$TBP_KEY_B64" | base64 -d > "$HOME/.config/tgzx/tbp.key"
+            chmod 600 "$HOME/.config/tgzx/tbp.key"
+            echo "Kunci tbp dari secret TBP_KEY_B64 dipasang."
+            tgzx key show || true
+          else
+            echo "Tidak ada secret TBP_KEY_B64 — build release memakai format br (sesuai config device)."
+          fi
+
+      - name: Unduh firmware Samsung + stock Advan
+        shell: bash
+        run: |
+          set -euo pipefail
+          unduh() {
+            url="$1"; tujuan="$2"; label="$3"; hint_secret="$4"
+            if [ -z "$url" ]; then
+              echo "::error::URL $label masih kosong."
+              echo "::error::Isi input workflow saat Run workflow, atau buat secret $hint_secret di Settings > Secrets and variables > Actions."
+              exit 1
+            fi
+            mkdir -p "$(dirname "$tujuan")"
+            echo "Mengunduh $label -> $tujuan"
+            curl -L --fail --retry 3 --retry-delay 10 -o "$tujuan" "$url"
+            ls -lh "$tujuan"
+            file "$tujuan" || true
+          }
+          unduh "$SOURCE_FIRMWARE_URL" \
+            "resources/sources/a155f_oneui9/images/firmware.zip" \
+            "firmware SM-A155F One UI 9 (zip utuh atau AP tar.md5)" \
+            "SOURCE_FIRMWARE_URL"
+          unduh "$DEVICE_FIRMWARE_URL" \
+            "resources/base_devices/sdk37/advan_x1/images/super.img" \
+            "firmware stock Advan X1" \
+            "DEVICE_FIRMWARE_URL"
+
+      - name: Probe firmware Samsung (SDK, partisi, layout)
+        if: inputs.probe_only == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="resources/sources/a155f_oneui9/images/firmware.zip"
+          mkdir -p probe
+          {
+            echo "== file =="; file "$SRC" || true
+            echo "== isi arsip sumber =="
+            unzip -l "$SRC" 2>/dev/null || tar -tvf "$SRC" 2>/dev/null || true
+          } | tee probe/source-archive.txt
+
+          ekstrak_super_dari_tar() {
+            # $1 = file tar, $2 = tujuan super mentah
+            local anggota
+            anggota=$(tar -tf "$1" 2>/dev/null | grep -E '(^|/)super\.img(\.lz4)?$' | head -1 || true)
+            [ -n "$anggota" ] || return 1
+            echo "Anggota super di tar: $anggota"
+            tar -xOf "$1" "$anggota" > "$2"
+          }
+
+          SUKSES=0
+          if unzip -l "$SRC" >/dev/null 2>&1; then
+            APMEM=$(unzip -l "$SRC" | awk '{print $NF}' | grep -E '^AP_.*\.tar(\.md5)?$' | head -1 || true)
+            if [ -n "$APMEM" ]; then
+              echo "AP Samsung di zip: $APMEM"
+              unzip -p "$SRC" "$APMEM" > probe/ap.tar
+              ekstrak_super_dari_tar probe/ap.tar probe/super.raw && SUKSES=1 || true
+            else
+              SUPMEM=$(unzip -l "$SRC" | awk '{print $NF}' | grep -E '(^|/)super\.img(\.lz4)?$' | head -1 || true)
+              if [ -n "$SUPMEM" ]; then
+                unzip -p "$SRC" "$SUPMEM" > probe/super.raw && SUKSES=1 || true
+              fi
+            fi
+          else
+            ekstrak_super_dari_tar "$SRC" probe/super.raw && SUKSES=1 || true
+          fi
+          if [ "$SUKSES" != "1" ]; then
+            echo "::error::super.img tidak ditemukan di dalam firmware sumber. Lihat isi arsip di atas."
+            exit 1
+          fi
+
+          if [ "$(head -c 4 probe/super.raw | od -An -tx1 | tr -d ' \n')" = "04224d18" ]; then
+            echo "super.raw adalah frame lz4 — decompress..."
+            lz4 -d -f probe/super.raw probe/super.img
+          else
+            mv probe/super.raw probe/super.img
+          fi
+
+          echo "== info super (tgzx) ==" | tee -a probe/partitions.txt
+          tgzx utils info probe/super.img | tee -a probe/partitions.txt
+          tgzx utils lpunpack probe/super.img probe/parts
+          ls -lh probe/parts | tee -a probe/partitions.txt
+
+          SISTEM=$(ls probe/parts/system_a.img probe/parts/system.img 2>/dev/null | head -1 || true)
+          if [ -n "$SISTEM" ]; then
+            echo "== root image system ($SISTEM) — SAR bila ada entri 'system' ==" | tee probe/system-root.txt
+            tgzx utils ls "$SISTEM" | tee -a probe/system-root.txt || true
+            {
+              tgzx utils cat "$SISTEM" system/build.prop 2>/dev/null \
+                || tgzx utils cat "$SISTEM" build.prop 2>/dev/null \
+                || true
+            } | grep -E '^ro\.build\.version\.(sdk|release)=|^ro\.build\.fingerprint=|^ro\.product\.(model|name)=' \
+              | tee probe/buildprop.txt || true
+          fi
+
+          {
+            echo "## Probe One UI 9 / SM-A155F"
+            echo '```text'
+            cat probe/partitions.txt probe/system-root.txt probe/buildprop.txt 2>/dev/null
+            echo '```'
+            echo "SDK harus 37 dan device recipe ada di base_devices/sdk37/advan_x1."
+            echo "Layout system: bila root image berisi folder 'system', SOURCE_SYSTEM_AS_ROOT=true sudah benar."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload hasil probe
+        if: inputs.probe_only == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-oneui9-${{ github.run_number }}
+          path: probe/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Cek sintaks semua recipe script
+        if: inputs.probe_only != true
+        run: tgzx sh --check resources
+
+      - name: Info disk sebelum build
+        if: inputs.probe_only != true
+        run: |
+          df -h
+          du -sh resources/sources/a155f_oneui9/images resources/base_devices/sdk37/advan_x1/images 2>/dev/null || true
+
+      - name: tgzx make (build_type dari input)
+        if: inputs.probe_only != true
+        shell: bash
+        run: |
+          set -euo pipefail
+          tgzx make a155f_oneui9 advan_x1 "${{ inputs.build_type }}" \
+            --resources resources --work work --reodex=deodex 2>&1 | tee build.log
+
+      - name: Ringkasan output
+        if: inputs.probe_only != true && success()
+        run: |
+          {
+            echo "## Hasil build ${{ inputs.build_type }}"
+            echo '```text'
+            ls -lhR work/out 2>/dev/null || true
+            echo '--- tail build.log ---'
+            tail -n 40 build.log 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload log saat gagal
+        if: failure() && inputs.probe_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ github.run_number }}
+          path: |
+            build.log
+            work/logs/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Upload artifact hasil build
+        if: inputs.probe_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: port-oneui9-advanx1-${{ inputs.build_type }}-${{ github.run_number }}
+          path: work/out/
+          retention-days: 7
+          if-no-files-found: error

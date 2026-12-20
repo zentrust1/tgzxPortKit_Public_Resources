@@ -1,0 +1,86 @@
+# ============================================================================
+# base_devices/sdk37/advan_x1/config
+# Target: Advan X1 (MT6789 / Helio G99) — untuk source ROM Android 17 (SDK 37)
+# ============================================================================
+# Nilai kunci diambil dari device tree milik sendiri
+# (zentrust1/android_device_advan_X1, branch bynx):
+#   BoardConfig.mk: BOARD_SUPER_PARTITION_SIZE, AB_OTA_UPDATER=true,
+#                   TARGET_SCREEN_DENSITY=480, TARGET_OTA_ASSERT_DEVICE
+#   lineage_X1.mk : PRODUCT_MODEL=6781, fingerprint stock Android 14
+# ============================================================================
+
+DEVICE_NAME=Advan X1
+DEVICE_CODE=X1
+DEVICE_CHIPSET=mt6789
+
+# ro.product.model stock Advan X1 = 6781 (PRODUCT_MODEL). Zip release hanya
+# bisa di-flash di HP dengan model ini.
+DEVICE_ASSERT_MODEL=6781,ADVAN_X1
+
+# Vendor stock Advan X1 = Android 14 (SDK 34), dari fingerprint
+# ADVAN_X1:14/UP1A.231005.007 — dipakai script untuk keputusan kebijakan.
+DEVICE_VENDOR_SDK=34
+
+# TARGET_SCREEN_DENSITY dari BoardConfig (panel 1080x2460).
+DEVICE_LCD_DENSITY=480
+
+# --- Slot / firmware target -------------------------------------------------
+# Advan X1 A/B: image firmware bernama vendor_a dst, super build punya _a/_b.
+DEVICE_AB_SLOT=true
+
+# Workflow selalu menyimpan unduhan firmware stock Advan sebagai super.img di
+# images/ (isinya boleh super image, payload.bin, atau ZIP berisi
+# super.img / .img per partisi — tgzx mengenali dari magic bytes).
+DEVICE_IMAGE_FILE=super.img
+
+# Partisi stock yang dibaca. Daftar partisi dinamis dari BoardConfig:
+# system system_ext product vendor vendor_dlkm odm_dlkm (tanpa odm).
+DEVICE_MAKE_FILE=product,system,system_ext,vendor,vendor_dlkm,odm_dlkm
+
+# Sisi vendor selalu dari Advan X1 sendiri (HAL MediaTek untuk hardware X1).
+DEVICE_USE_IMAGE=vendor,vendor_dlkm,odm_dlkm
+
+# Advan X1 system-as-root: root folder target dipertahankan, /system Samsung
+# dimasukkan ke dalamnya (maka "system" wajib ada di DEVICE_MAKE_FILE).
+DEVICE_SYSTEM_AS_ROOT=true
+
+# --- Super ------------------------------------------------------------------
+DEVICE_SUPER_IMAGE=true
+
+# Ukuran partisi super dalam byte, persis BOARD_SUPER_PARTITION_SIZE.
+# Verifikasi di HP sebelum percaya buta:
+#   adb shell 'cat /sys/class/block/$(basename $(readlink /dev/block/by-name/super))/size'
+# (output dikali 512 harus sama dengan angka ini).
+DEVICE_SUPER_SIZE=9654231040
+
+# --- Filesystem output --------------------------------------------------------
+DEVICE_IMAGE_OUTPUT_FILESYSTEM=ext4
+DEVICE_IMAGE_RELEASE_OUTPUT_FILESYSTEM=erofs
+
+# --- Release package ----------------------------------------------------------
+DEVICE_BUILD_OUTPUT=dynamic_zip
+
+# Data zip polos (.new.dat.br), TANPA kunci tbp — praktis untuk ROM pribadi:
+# tidak perlu secret TBP_KEY di GitHub. Kalau nanti mau zip terenkripsi tbp
+# (hanya updater di zip itu yang bisa memasang), ubah ke tbp, jalankan
+# `tgzx key init` di lokal dan simpan isi ~/.config/tgzx/tbp.key sebagai
+# secret TBP_KEY_B64 (base64) — workflow sudah mendukungnya.
+DEVICE_RELEASE_NEW_DATA_FORMAT=br
+
+# Updater menulis slot yang sedang aktif di HP.
+DEVICE_RELEASE_TARGET_SLOT=auto
+
+# --- Boot image (opsional, saat ini nonaktif) ---------------------------------
+# DEVICE_BOOT_IMAGE=boot
+# Aktifkan bila file boot stock Advan tersedia (images/boot_a.img, atau
+# boot.img di dalam paket firmware stock): tgzx lalu ikut membangun boot.img
+# (ramdisk target + adb_keys untuk debug) dan memasukkannya ke release zip.
+# Tanpa ini, boot HP tidak disentuh sama sekali — cukup selama kernel/GKI
+# stock yang dipakai untuk rilis ColorOS orang lain juga jalan di One UI 9.
+
+# Odex basi dibuang saja (reodex penuh tgzx baru mendukung s.d. Android 16).
+DEVICE_REODEX=deodex
+
+# Flag untuk script: advan_x1=no-op penanda; no_avb_check=menghapus flag avb
+# dari fstab.mt6789 supaya system hasil port bisa mount di first boot.
+DEVICE_FEATURE_CONFIG=advan_x1,no_avb_check

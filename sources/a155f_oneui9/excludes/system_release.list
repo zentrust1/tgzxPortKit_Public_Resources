@@ -1,0 +1,3 @@
+# Exclude list system One UI 9 — build RELEASE.
+# Sama seperti system.list untuk debug; tambah di sini yang hanya dibuang
+# untuk rilis. Rules sama dengan system.list.
