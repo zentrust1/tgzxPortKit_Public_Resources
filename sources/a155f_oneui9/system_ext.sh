@@ -26,4 +26,22 @@ featureConfig=$6
 #     fi
 # done
 
-echo "system_ext.sh (a155f_oneui9): belum ada perubahan aktif"
+# ── Perbaiki deklarasi yang hilang di mapping/31.0.cil (secilc) ────────────
+# Vendor Advan X1 mendeklarasikan plat_sepolicy_vers 31.0, jadi tgzx
+# mengompilasi mapping/31.0.cil dari partisi ini. File Samsung-nya memuat
+# 311 expandtypeattribute, tetapi 241 di antaranya tidak punya deklarasi
+# (typeattribute NAME) di file mana pun pada policy gabungan — secilc
+# berhenti di baris pertama: "Failed to resolve expandtypeattribute
+# statement .../mapping/31.0.cil:619" (CustomFrequencyManager_service_31_0).
+# File system_ext_mapping31_decls.txt di folder recipe ini berisi daftar
+# deklarasi yang hilang itu (dihasilkan dari firmware A155FXXSDFZK3);
+# tempelkan di depan mapping/31.0.cil sebelum tahap cek SELinux.
+mappingFile=$projectDir/etc/selinux/mapping/31.0.cil
+if [ -f $mappingFile ]; then
+    cat $deviceSourceDir/system_ext_mapping31_decls.txt $mappingFile | sudo tee $mappingFile.fixed > /dev/null
+    sudo mv $mappingFile.fixed $mappingFile
+    sudo chmod 644 $mappingFile
+    sudo chcon u:object_r:system_file:s0 $mappingFile
+fi
+
+echo "system_ext.sh (a155f_oneui9): deklarasi mapping 31.0 ditambahkan"
