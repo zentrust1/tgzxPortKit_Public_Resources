@@ -139,7 +139,7 @@ jobs:
       - name: Install tools sistem (unzip, lz4, jq, protoc)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler
+          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler secilc
 
       - name: Setup Java 21 (untuk tools fetch)
         uses: actions/setup-java@v4
