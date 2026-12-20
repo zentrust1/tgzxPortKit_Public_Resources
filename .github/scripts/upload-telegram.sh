@@ -31,21 +31,25 @@ fi
 API="https://api.telegram.org/bot${TOKEN}"
 RUN_URL="${RUN_URL:-$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID}"
 
+# PENTING: field teks memakai --form-string, BUKAN -F. Dengan -F, nilai
+# yang diawali '<' (pesan HTML diawali <b>) dibaca curl sebagai nama file
+# dan gagal dengan error 26 sebelum request terkirim. Document upload
+# tetap memakai -F document=@file seperti biasa.
 kirim_pesan() {
     curl -s --fail --retry 3 --retry-all-errors --retry-delay 5 \
-        -F chat_id="$CHAT_ID" \
-        -F parse_mode=HTML \
-        -F disable_web_page_preview=true \
-        -F text="$1" \
+        --form-string chat_id="$CHAT_ID" \
+        --form-string parse_mode=HTML \
+        --form-string disable_web_page_preview=true \
+        --form-string text="$1" \
         "$API/sendMessage" | jq -e '.ok == true' > /dev/null
 }
 
 kirim_dokumen() {
     # $1 = path file, $2 = caption
     curl -s --fail --retry 3 --retry-all-errors --retry-delay 5 \
-        -F chat_id="$CHAT_ID" \
+        --form-string chat_id="$CHAT_ID" \
         -F document=@"$1" \
-        -F caption="$2" \
+        --form-string caption="$2" \
         "$API/sendDocument" | jq -e '.ok == true' > /dev/null
 }
 
