@@ -148,7 +148,7 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           tgzx --version
           tgzx tools fetch apkeditor apktool smali
-          tgzx tools check --resources resources || true
+          tgzx tools check --resources . || true
 
       - name: Siapkan kunci tbp bila secret ada
         run: |
@@ -180,7 +180,7 @@ jobs:
             file "$tujuan" || true
           }
           unduh "$SOURCE_FIRMWARE_URL" \
-            "resources/sources/a155f_oneui9/images/firmware.zip" \
+            "sources/a155f_oneui9/images/firmware.zip" \
             "firmware SM-A155F One UI 9 (zip utuh atau AP tar.md5)" \
             "SOURCE_FIRMWARE_URL"
           if [ "$PROBE_ONLY" = "true" ]; then
@@ -189,7 +189,7 @@ jobs:
               | grep -iE "^(HTTP/|content-length:|content-type:|content-disposition:)" | tail -5 || true
           else
             unduh "$DEVICE_FIRMWARE_URL" \
-              "resources/base_devices/sdk37/advan_x1/images/super.img" \
+              "base_devices/sdk37/advan_x1/images/super.img" \
               "firmware stock Advan X1" \
               "DEVICE_FIRMWARE_URL"
           fi
@@ -199,7 +199,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SRC="resources/sources/a155f_oneui9/images/firmware.zip"
+          SRC="sources/a155f_oneui9/images/firmware.zip"
           mkdir -p probe
           {
             echo "== file =="; file "$SRC" || true
@@ -288,13 +288,13 @@ jobs:
 
       - name: Cek sintaks semua recipe script
         if: inputs.probe_only != true
-        run: tgzx sh --check resources
+        run: tgzx sh --check sources base_devices common
 
       - name: Info disk sebelum build
         if: inputs.probe_only != true
         run: |
           df -h
-          du -sh resources/sources/a155f_oneui9/images resources/base_devices/sdk37/advan_x1/images 2>/dev/null || true
+          du -sh sources/a155f_oneui9/images base_devices/sdk37/advan_x1/images 2>/dev/null || true
 
       - name: tgzx make (build_type dari input)
         if: inputs.probe_only != true
@@ -302,7 +302,7 @@ jobs:
         run: |
           set -euo pipefail
           tgzx make a155f_oneui9 advan_x1 "${{ inputs.build_type }}" \
-            --resources resources --work work --reodex=deodex 2>&1 | tee build.log
+            --resources . --work work --reodex=deodex 2>&1 | tee build.log
 
       - name: Ringkasan output
         if: inputs.probe_only != true && success()
