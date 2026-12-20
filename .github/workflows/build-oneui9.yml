@@ -382,6 +382,7 @@ jobs:
       # folder images/ tetap dibuat tgzx (diperlukan untuk merakit
       # super.img/zip), hanya tidak ikut masuk artifact.
       - name: Upload artifact hasil build
+        id: upload-artifact
         if: inputs.probe_only != true
         uses: actions/upload-artifact@v4
         with:
@@ -406,5 +407,6 @@ jobs:
           BUILD_TYPE: ${{ inputs.build_type }}
           JOB_STATUS: ${{ job.status }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.upload-artifact.outputs.artifact-id }}
         shell: bash
         run: bash .github/scripts/upload-telegram.sh

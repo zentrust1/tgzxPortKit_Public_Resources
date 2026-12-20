@@ -8,6 +8,7 @@
 #   BUILD_TYPE     debug | release
 #   JOB_STATUS     success | failure | cancelled  (job.status GitHub)
 #   RUN_URL        URL halaman run di GitHub Actions
+#   ARTIFACT_URL   URL unduh langsung artifact (zip berisi super.img/zip + txt)
 #
 # Bot API membatasi dokumen 50 MB/file. super.img (6,5 GB) dan zip
 # release (4,8 GB) karena itu dipecah jadi part 48.000.000 byte,
@@ -73,13 +74,21 @@ if [ -n "$FILE" ] && [ -f "$FILE" ]; then
 fi
 
 # ── Pesan pembuka ───────────────────────────────────────────────────────────
+# Link unduh langsung file hasil dari artifact GitHub (zip berisi
+# super.img/zip + txt). Artifact hanya bisa diunduh dengan login GitHub.
+ARTIFACT_LINK="${ARTIFACT_URL:-}"
+case "$ARTIFACT_LINK" in
+    */artifacts|*/artifacts/) ARTIFACT_LINK="" ;;
+esac
+[ -n "$ARTIFACT_LINK" ] || ARTIFACT_LINK="$RUN_URL#artifacts"
 PESAN="<b>Port One UI 9 (SM-A155F) ke Advan X1</b>
 Build: ${BUILD_TYPE:-debug} — status: <b>$STATUS</b>
 Run: <a href=\"$RUN_URL\">#$GITHUB_RUN_NUMBER</a>"
 if [ -n "$FILE" ]; then
     PESAN="$PESAN
 File: <code>$BASE</code> ($UKURAN byte)
-SHA256: <code>$SHA</code>"
+SHA256: <code>$SHA</code>
+Download <code>$BASE</code> (zip artifact): <a href=\"$ARTIFACT_LINK\">link unduh</a>"
 fi
 kirim_pesan "$PESAN"
 
@@ -101,7 +110,7 @@ if [ -z "$FILE" ]; then
 fi
 
 if [ "$MODE" = "notify" ]; then
-    kirim_pesan "Mode <b>notify</b>: file besar tidak diupload ke Telegram (batas Bot API 50 MB/file). Unduh dari Artifacts di halaman run: $RUN_URL"
+    kirim_pesan "Mode <b>notify</b>: file besar tidak diupload ke Telegram (batas Bot API 50 MB/file). Unduh <code>$BASE</code> dari artifact GitHub: <a href=\"$ARTIFACT_LINK\">link unduh</a> (zip berisi file itu + BUILD_INFO/FLASHING; perlu login GitHub untuk mengunduh artifact)."
     exit 0
 fi
 
