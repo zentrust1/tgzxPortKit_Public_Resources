@@ -67,6 +67,14 @@ on:
         type: choice
         required: false
         default: notify
+      super_format:
+        description: "Khusus debug: format super.img - sparse (default, file ~6,5GB) atau raw (ukuran penuh partisi super ~9,65GB, dikonversi setelah build)"
+        type: choice
+        required: false
+        default: sparse
+        options:
+          - sparse
+          - raw
         options:
           - upload
           - notify
@@ -351,6 +359,29 @@ jobs:
           set -euo pipefail
           tgzx make a155f_oneui9 advan_x1 "${{ inputs.build_type }}" \
             --resources . --work work --reodex=deodex 2>&1 | tee build.log
+
+      # tgzx selalu membangun super.img sparse. Untuk build debug, pilihan
+      # raw mengonversinya setelah build: simg2img sparse -> raw (ukuran
+      # file menjadi persis DEVICE_SUPER_SIZE). File di artifact tetap
+      # bernama super.img, hanya isinya yang sudah raw.
+      - name: Konversi super.img ke raw (bila dipilih, khusus debug)
+        if: inputs.probe_only != true && inputs.build_type == 'debug' && inputs.super_format == 'raw'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SUPER=$(find work/out -name super.img | head -1 || true)
+          if [ -z "$SUPER" ]; then
+            echo "::error::super.img tidak ditemukan di work/out"
+            exit 1
+          fi
+          echo "super.img sebelum konversi: $(stat -c %s "$SUPER") byte (sparse)"
+          tgzx utils simg2img "$SUPER" "$SUPER.raw"
+          mv "$SUPER.raw" "$SUPER"
+          echo "super.img sesudah konversi: $(stat -c %s "$SUPER") byte (raw)"
+          INFO="$(dirname "$SUPER")/BUILD_INFO.txt"
+          if [ -f "$INFO" ]; then
+            echo "super_format: raw (konversi sparse->raw oleh workflow, input super_format=raw)" >> "$INFO"
+          fi
 
       - name: Ringkasan output
         if: inputs.probe_only != true && success()
