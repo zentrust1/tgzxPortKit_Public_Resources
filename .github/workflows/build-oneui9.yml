@@ -403,15 +403,22 @@ jobs:
             fi
             UKURAN=$(stat -c %s "$ZIP")
             echo "Zip release: $ZIP ($UKURAN byte)"
-            if [ "$UKURAN" -ge 2147483648 ]; then
-              echo "::error::Zip >= 2GB, melebihi batas satu asset GitHub Release. Hasil tetap tersedia di Artifacts run ini."
-              exit 1
-            fi
             TAG="oneui9-advanx1-$STAMP-g$GITHUB_RUN_NUMBER"
-            gh release create "$TAG" "$ZIP" "${ASSETS[@]}" \
-              --repo "$GITHUB_REPOSITORY" \
-              --title "Port One UI 9 (SM-A155F) ke Advan X1 - release run $GITHUB_RUN_NUMBER" \
-              --notes "ROM port One UI 9 / Android 17 (sumber SM-A155F) untuk Advan X1, dibuat tgzx di GitHub Actions run $GITHUB_RUN_NUMBER. Flash zip ini dari custom recovery (OrangeFox/TWRP). Model yang didukung: 6781 / ADVAN_X1. Bloatware dibersihkan lewat exclude list di sources/a155f_oneui9/excludes/."
+            if [ "$UKURAN" -ge 2147483648 ]; then
+              echo "Zip >= 2GB, dipecah 1900MB per asset (batas GitHub Release 2GB/file)"
+              mkdir -p release-parts
+              split -b 1900M -d "$ZIP" "release-parts/$(basename "$ZIP").part-"
+              (cd "$(dirname "$ZIP")" && sha256sum "$(basename "$ZIP")") > release-parts/SHA256SUMS.txt || true
+              gh release create "$TAG" release-parts/* "${ASSETS[@]}" \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "Port One UI 9 (SM-A155F) ke Advan X1 - release run $GITHUB_RUN_NUMBER" \
+                --notes "ROM port One UI 9 / Android 17 (sumber SM-A155F) untuk Advan X1, dibuat tgzx di GitHub Actions run $GITHUB_RUN_NUMBER. Zip dipecah per 1900MB karena batas 2GB per asset GitHub Release: setelah semua part terunduh, satukan dengan cat <nama>.part-* > rom.zip (nama part memakai nama zip asli), verifikasi dengan SHA256SUMS.txt, lalu flash rom.zip dari custom recovery (OrangeFox/TWRP). Model yang didukung: 6781 / ADVAN_X1. Bloatware dibersihkan lewat exclude list di sources/a155f_oneui9/excludes/."
+            else
+              gh release create "$TAG" "$ZIP" "${ASSETS[@]}" \
+                --repo "$GITHUB_REPOSITORY" \
+                --title "Port One UI 9 (SM-A155F) ke Advan X1 - release run $GITHUB_RUN_NUMBER" \
+                --notes "ROM port One UI 9 / Android 17 (sumber SM-A155F) untuk Advan X1, dibuat tgzx di GitHub Actions run $GITHUB_RUN_NUMBER. Flash zip ini dari custom recovery (OrangeFox/TWRP). Model yang didukung: 6781 / ADVAN_X1. Bloatware dibersihkan lewat exclude list di sources/a155f_oneui9/excludes/."
+            fi
           else
             SUPER=$(find work/out -name super.img | head -1 || true)
             if [ -z "$SUPER" ]; then
