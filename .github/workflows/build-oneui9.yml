@@ -360,6 +360,15 @@ jobs:
           tgzx make a155f_oneui9 advan_x1 "${{ inputs.build_type }}" \
             --resources . --work work --reodex=deodex 2>&1 | tee build.log
 
+      - name: Info tiap image hasil build (diagnostik fs)
+        if: inputs.probe_only != true
+        shell: bash
+        run: |
+          for img in work/out/*/images/*.img; do
+            echo "== $img ($(stat -c %s "$img") byte) =="
+            tgzx --json utils info "$img" 2>&1 || tgzx utils info "$img" || true
+          done
+
       # tgzx selalu membangun super.img sparse. Untuk build debug, pilihan
       # raw mengonversinya setelah build: simg2img sparse -> raw (ukuran
       # file menjadi persis DEVICE_SUPER_SIZE). File di artifact tetap

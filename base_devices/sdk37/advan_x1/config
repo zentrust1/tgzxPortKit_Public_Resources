@@ -61,6 +61,13 @@ DEVICE_SUPER_SIZE=9654231040
 DEVICE_IMAGE_OUTPUT_FILESYSTEM=erofs
 DEVICE_IMAGE_RELEASE_OUTPUT_FILESYSTEM=erofs
 
+# system_ext dibangun ext4, bukan EROFS: kernel 5.10 Advan menolak
+# superblock EROFS hasil build untuk partisi ini ("cannot find valid
+# erofs superblock" pada dm-2 di console-ramoops -> init panic ->
+# bootloop logo Advan), sementara system EROFS terbaca normal.
+# Ukuran ext4 system_ext tetap muat di super. Partisi lain tetap EROFS.
+DEVICE_PARTITION_SYSTEM_EXT_FILESYSTEM=ext4
+
 # --- Release package ----------------------------------------------------------
 DEVICE_BUILD_OUTPUT=dynamic_zip
 
