@@ -355,11 +355,21 @@ jobs:
           retention-days: 14
           if-no-files-found: warn
 
+      # Hanya yang tidak ada di dalam super.img/zip release yang ikut
+      # ter-upload. Folder images/ TIDAK diupload: isinya duplikat dari
+      # super.img (build debug) — menguploadnya berarti artifact dua
+      # kali lipat lebih besar untuk isi yang sama. Di dalam runner
+      # folder images/ tetap dibuat tgzx (diperlukan untuk merakit
+      # super.img/zip), hanya tidak ikut masuk artifact.
       - name: Upload artifact hasil build
         if: inputs.probe_only != true
         uses: actions/upload-artifact@v4
         with:
           name: port-oneui9-advanx1-${{ inputs.build_type }}-${{ github.run_number }}
-          path: work/out/
+          path: |
+            work/out/**/super.img
+            work/out/**/*_release_ota.zip
+            work/out/**/BUILD_INFO.txt
+            work/out/**/FLASHING.txt
           retention-days: 7
           if-no-files-found: error
