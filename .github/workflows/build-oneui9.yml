@@ -27,8 +27,11 @@
 #   TELEGRAM_BOT_TOKEN  token dari @BotFather
 #   TELEGRAM_CHAT_ID    id chat tujuan: kirim /start ke bot-mu, lalu buka
 #                       https://api.telegram.org/bot<token>/getUpdates
-#   Input telegram_mode: upload = file hasil dipecah <50MB lalu dikirim
-#   sebagai dokumen bot; notify = hanya pesan ringkasan + link; off = mati.
+#   Input telegram_mode (default notify): notify = bot hanya mengirim
+#   pesan ringkasan (nama file, ukuran, sha256, link run) + BUILD_INFO/
+#   FLASHING sebagai dokumen; super.img/zip-nya sendiri diambil dari
+#   zip artifact GitHub. upload = file besarnya ikut dipecah <50MB dan
+#   dikirim via bot (super.img 6,5GB jadi ~136 part). off = mati.
 #   Secret kosong = step Telegram dilewati tanpa menggagalkan build.
 
 name: Port One UI 9 SM-A155F ke Advan X1
@@ -60,10 +63,10 @@ on:
         required: false
         default: ""
       telegram_mode:
-        description: "Telegram: upload = kirim file hasil (dipecah <50MB) via bot; notify = pesan+link saja; off = tidak ada step Telegram"
+        description: "Telegram: notify = pesan+link+txt saja (super.img dari artifact GitHub); upload = file hasil dipecah <50MB via bot; off = tidak ada step Telegram"
         type: choice
         required: false
-        default: upload
+        default: notify
         options:
           - upload
           - notify
