@@ -67,6 +67,10 @@ on:
         type: choice
         required: false
         default: notify
+        options:
+          - upload
+          - notify
+          - off
       super_format:
         description: "Khusus debug: format super.img - sparse (default, file ~6,5GB) atau raw (ukuran penuh partisi super ~9,65GB, dikonversi setelah build)"
         type: choice
@@ -75,10 +79,6 @@ on:
         options:
           - sparse
           - raw
-        options:
-          - upload
-          - notify
-          - off
 
 permissions:
   contents: read
