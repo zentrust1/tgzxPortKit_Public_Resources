@@ -17,7 +17,14 @@
 #        build_type=debug -> super.img ext4 untuk fastboot (testing boot)
 #        build_type=release -> zip flashable recovery (format data br,
 #                             tanpa kunci; lihat catatan tbp di bawah)
-#   3. Unduh hasil dari Artifacts di halaman run.
+#   3. Hasil build terupload sebagai Artifacts DAN (default) dibuatkan
+#      GitHub Release: build release = zip-nya langsung (asset <2GB);
+#      build debug = super.img dipecah 1900MB per asset di prerelease
+#      karena batas 2GB per file GitHub Release. Matikan lewat input
+#      create_release=false bila hanya mau Artifacts.
+#      Firmware TIDAK disimpan di git/release secara default: file-nya
+#      7,3GB+3,5GB (limit push git 100MB/file), melainkan didownload
+#      dari secret URL lalu di-cache Actions (fw-samsung-...-v1).
 #
 # tbp (opsional): config device saat ini DEVICE_RELEASE_NEW_DATA_FORMAT=br.
 # Bila diganti tbp, buat secret TBP_KEY_B64 = base64 dari ~/.config/tgzx/tbp.key
@@ -51,9 +58,17 @@ on:
         type: string
         required: false
         default: ""
+      create_release:
+        description: "Buat GitHub Release dari hasil build (debug: super.img dipecah <2GB sebagai prerelease; release: zip langsung)"
+        type: boolean
+        required: false
+        default: true
 
+# contents: write HANYA untuk `gh release create` di step terakhir.
+# Workflow ini hanya bisa dijalankan manual dari branch default oleh
+# pemilik repo (workflow_dispatch), tidak terpicu dari fork/PR asing.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-oneui9-${{ inputs.build_type }}
@@ -363,3 +378,54 @@ jobs:
           path: work/out/
           retention-days: 7
           if-no-files-found: error
+
+      # Hasil juga dipublikasikan sebagai GitHub Release (permanen, bisa
+      # diunduh publik dari tab Releases) — beda dengan Artifacts yang
+      # kedaluwarsa dalam 7 hari. Batas GitHub: 2GB per asset file.
+      - name: Buat GitHub Release dari hasil build
+        if: inputs.probe_only != true && inputs.create_release == true && success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TIPE="${{ inputs.build_type }}"
+          STAMP=$(date +%Y%m%d)
+          ASSETS=()
+          for f in work/out/*_out/BUILD_INFO.txt work/out/*_out/FLASHING.txt; do
+            [ -f "$f" ] && ASSETS+=("$f") || true
+          done
+          if [ "$TIPE" = "release" ]; then
+            ZIP=$(find work/out -name "*release*.zip" | head -1 || true)
+            if [ -z "$ZIP" ]; then
+              echo "::error::zip release tidak ditemukan di work/out"
+              exit 1
+            fi
+            UKURAN=$(stat -c %s "$ZIP")
+            echo "Zip release: $ZIP ($UKURAN byte)"
+            if [ "$UKURAN" -ge 2147483648 ]; then
+              echo "::error::Zip >= 2GB, melebihi batas satu asset GitHub Release. Hasil tetap tersedia di Artifacts run ini."
+              exit 1
+            fi
+            TAG="oneui9-advanx1-$STAMP-g$GITHUB_RUN_NUMBER"
+            gh release create "$TAG" "$ZIP" "${ASSETS[@]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Port One UI 9 (SM-A155F) ke Advan X1 - release run $GITHUB_RUN_NUMBER" \
+              --notes "ROM port One UI 9 / Android 17 (sumber SM-A155F) untuk Advan X1, dibuat tgzx di GitHub Actions run $GITHUB_RUN_NUMBER. Flash zip ini dari custom recovery (OrangeFox/TWRP). Model yang didukung: 6781 / ADVAN_X1. Bloatware dibersihkan lewat exclude list di sources/a155f_oneui9/excludes/."
+          else
+            SUPER=$(find work/out -name super.img | head -1 || true)
+            if [ -z "$SUPER" ]; then
+              echo "::error::super.img tidak ditemukan di work/out"
+              exit 1
+            fi
+            echo "super.img debug: $SUPER ($(stat -c %s "$SUPER") byte) - dipecah 1900MB per asset (batas GitHub Release 2GB/file)"
+            mkdir -p release-parts
+            split -b 1900M -d "$SUPER" release-parts/super.img.part-
+            (cd "$(dirname "$SUPER")" && sha256sum super.img) > release-parts/SHA256SUMS.txt || true
+            TAG="oneui9-advanx1-debug-$STAMP-g$GITHUB_RUN_NUMBER"
+            gh release create "$TAG" release-parts/* "${ASSETS[@]}" \
+              --repo "$GITHUB_REPOSITORY" --prerelease \
+              --title "Port One UI 9 (SM-A155F) ke Advan X1 - debug run $GITHUB_RUN_NUMBER" \
+              --notes "Build DEBUG (prerelease, untuk boot-test pertama). super.img dipecah per 1900MB karena batas 2GB per asset: satukan dengan: cat super.img.part-* > super.img  lalu verifikasi sha256 dengan SHA256SUMS.txt. Flash: fastboot flash super super.img"
+          fi
+          echo "Release dibuat: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
