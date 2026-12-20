@@ -1,8 +1,9 @@
-# Deklarasi (typeattribute NAME) yang hilang dari mapping/31.0.cil system_ext Samsung One UI 9 (A155FXXSDFZK3).
-# File mapping aslinya memuat expandtypeattribute untuk nama-nama ini tanpa deklarasi,
-# sehingga secilc gagal: Failed to resolve expandtypeattribute statement .../31.0.cil:619
-# Script sources/a155f_oneui9/system_ext.sh menempelkan file ini di depan mapping/31.0.cil.
-# Hasil generate dari daftar expandtypeattribute dikurangi semua deklarasi yang ada di policy gabungan.
+; Deklarasi (typeattribute NAME) yang hilang dari mapping/31.0.cil system_ext Samsung One UI 9 (A155FXXSDFZK3).
+; File mapping aslinya memuat expandtypeattribute untuk nama-nama ini tanpa deklarasi,
+; sehingga secilc gagal: Failed to resolve expandtypeattribute statement .../31.0.cil:619
+; Script sources/a155f_oneui9/system_ext.sh menempelkan file ini di depan mapping/31.0.cil.
+; Hasil generate dari daftar expandtypeattribute dikurangi semua deklarasi yang ada di policy gabungan.
+; PENTING: komentar file CIL harus diawali ';' bukan '#'.
 (typeattribute CustomFrequencyManager_service_31_0)
 (typeattribute DMM-daemon_31_0)
 (typeattribute DMM-daemon_exec_31_0)
