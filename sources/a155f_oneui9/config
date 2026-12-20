@@ -12,13 +12,16 @@ SOURCE_NAME=Samsung Galaxy A15 SM-A155F One UI 9 (Android 17)
 # crates/tgzx-pipeline/src/firmware.rs (find_ap_tar) di tgzxPortKit-CLI.
 SOURCE_IMAGE_FILE=firmware.zip
 
-# Partition di super.img Samsung bernama system_a, product_a, dst.
-SOURCE_AB_SLOT=true
+# Partition di super.img Samsung A155F bernama POLOS: system, product,
+# vendor, dst (terbukti dari probe run pertama: `tgzx utils info super.img`
+# menampilkan nama tanpa suffix _a, dan lpunpack --partition system_a gagal
+# sedangkan --partition system berhasil). Walau metadata slots=2, nama
+# partisi di LP Samsung ini tidak memakai suffix slot.
+SOURCE_AB_SLOT=false
 
 # System Samsung modern adalah system-as-root: file-nya di dalam folder
-# system/ pada image system. VERIFIKASI dari run probe pertama:
-#   tgzx utils ls <parts>/system_a.img        (harus ada entri "system")
-# Kalau ternyata file aplikasi langsung di root image, ubah ke false.
+# system/ pada image system. TERBUKTI dari probe pertama: root image
+# system berisi folder system/ (+ prism/, efs/, omr/, optics/).
 SOURCE_SYSTEM_AS_ROOT=true
 
 # Semua partisi sumber yang dibaca build/scripts. Partisi yang tidak ada di

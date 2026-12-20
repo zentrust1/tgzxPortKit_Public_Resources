@@ -162,6 +162,15 @@ jobs:
             echo "Tidak ada secret TBP_KEY_B64 — build release memakai format br (sesuai config device)."
           fi
 
+      # Cache firmware Samsung (7,3 GB) supaya iterasi build tidak mengunduh
+      # ulang. Key versi manual: naikkan v1->v2 bila secret URL diganti ke
+      # build firmware lain, atau hapus cache lama dengan `gh cache delete`.
+      - name: Cache firmware Samsung
+        uses: actions/cache@v4
+        with:
+          path: sources/a155f_oneui9/images/firmware.zip
+          key: fw-samsung-a155f-oneui9-v1
+
       - name: Unduh firmware Samsung + stock Advan
         shell: bash
         run: |
@@ -174,6 +183,10 @@ jobs:
               exit 1
             fi
             mkdir -p "$(dirname "$tujuan")"
+            if [ -s "$tujuan" ]; then
+              echo "Cache hit, melewati unduhan: $tujuan ($(stat -c %s "$tujuan") byte)"
+              return 0
+            fi
             echo "Mengunduh $label -> $tujuan"
             curl -L --fail --retry 3 --retry-delay 10 -o "$tujuan" "$url"
             ls -lh "$tujuan"
@@ -237,7 +250,6 @@ jobs:
             echo "::error::super.img tidak ditemukan di dalam firmware sumber. Lihat isi arsip di atas."
             exit 1
           fi
-          rm -f "$SRC"
           df -h | tail -2
 
           if [ "$(head -c 4 probe/super.raw | od -An -tx1 | tr -d ' \n')" = "04224d18" ]; then
