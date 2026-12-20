@@ -183,10 +183,16 @@ jobs:
             "resources/sources/a155f_oneui9/images/firmware.zip" \
             "firmware SM-A155F One UI 9 (zip utuh atau AP tar.md5)" \
             "SOURCE_FIRMWARE_URL"
-          unduh "$DEVICE_FIRMWARE_URL" \
-            "resources/base_devices/sdk37/advan_x1/images/super.img" \
-            "firmware stock Advan X1" \
-            "DEVICE_FIRMWARE_URL"
+          if [ "$PROBE_ONLY" = "true" ]; then
+            echo "Mode probe: firmware Advan hanya dicek dengan HEAD (tidak diunduh penuh, hemat disk/waktu)"
+            curl -sIL --max-time 120 -A "Mozilla/5.0" "$DEVICE_FIRMWARE_URL" \
+              | grep -iE "^(HTTP/|content-length:|content-type:|content-disposition:)" | tail -5 || true
+          else
+            unduh "$DEVICE_FIRMWARE_URL" \
+              "resources/base_devices/sdk37/advan_x1/images/super.img" \
+              "firmware stock Advan X1" \
+              "DEVICE_FIRMWARE_URL"
+          fi
 
       - name: Probe firmware Samsung (SDK, partisi, layout)
         if: inputs.probe_only == true
@@ -217,6 +223,7 @@ jobs:
               echo "AP Samsung di zip: $APMEM"
               unzip -p "$SRC" "$APMEM" > probe/ap.tar
               ekstrak_super_dari_tar probe/ap.tar probe/super.raw && SUKSES=1 || true
+              rm -f probe/ap.tar
             else
               SUPMEM=$(unzip -l "$SRC" | awk '{print $NF}' | grep -E '(^|/)super\.img(\.lz4)?$' | head -1 || true)
               if [ -n "$SUPMEM" ]; then
@@ -230,18 +237,24 @@ jobs:
             echo "::error::super.img tidak ditemukan di dalam firmware sumber. Lihat isi arsip di atas."
             exit 1
           fi
+          rm -f "$SRC"
+          df -h | tail -2
 
           if [ "$(head -c 4 probe/super.raw | od -An -tx1 | tr -d ' \n')" = "04224d18" ]; then
             echo "super.raw adalah frame lz4 — decompress..."
             lz4 -d -f probe/super.raw probe/super.img
+            rm -f probe/super.raw
           else
             mv probe/super.raw probe/super.img
           fi
 
           echo "== info super (tgzx) ==" | tee -a probe/partitions.txt
           tgzx utils info probe/super.img | tee -a probe/partitions.txt
-          tgzx utils lpunpack probe/super.img probe/parts
+          tgzx utils lpunpack probe/super.img probe/parts --partition system_a 2>/dev/null \
+            || tgzx utils lpunpack probe/super.img probe/parts --partition system
+          rm -f probe/super.img
           ls -lh probe/parts | tee -a probe/partitions.txt
+          df -h | tail -2
 
           SISTEM=$(ls probe/parts/system_a.img probe/parts/system.img 2>/dev/null | head -1 || true)
           if [ -n "$SISTEM" ]; then
