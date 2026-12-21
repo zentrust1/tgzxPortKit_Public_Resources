@@ -451,8 +451,8 @@ jobs:
 
       # Artifact per partisi lain, masing-masing zip sendiri supaya bisa
       # diunduh satu-satu (kecil-kecil) tanpa mengambil super utuh.
-      # Total zip yang tersedia: super utama + system_ext + system +
-      # product + vendor (dlkm tetap hanya di dalam super, ukurannya kecil).
+      # Total zip yang tersedia: super utama + semua partisi satu-satu
+      # (system, product, vendor, system_ext, vendor_dlkm, odm_dlkm).
       - name: Upload artifact partisi system saja
         if: inputs.probe_only != true
         uses: actions/upload-artifact@v4
@@ -477,6 +477,24 @@ jobs:
         with:
           name: partition-vendor-${{ github.run_number }}
           path: work/out/**/images/vendor.img
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload artifact partisi vendor_dlkm saja
+        if: inputs.probe_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: partition-vendor_dlkm-${{ github.run_number }}
+          path: work/out/**/images/vendor_dlkm.img
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Upload artifact partisi odm_dlkm saja
+        if: inputs.probe_only != true
+        uses: actions/upload-artifact@v4
+        with:
+          name: partition-odm_dlkm-${{ github.run_number }}
+          path: work/out/**/images/odm_dlkm.img
           retention-days: 7
           if-no-files-found: warn
 
