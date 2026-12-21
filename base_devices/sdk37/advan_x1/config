@@ -61,12 +61,19 @@ DEVICE_SUPER_SIZE=9654231040
 DEVICE_IMAGE_OUTPUT_FILESYSTEM=erofs
 DEVICE_IMAGE_RELEASE_OUTPUT_FILESYSTEM=erofs
 
-# system_ext dibangun ext4, bukan EROFS: kernel 5.10 Advan menolak
-# superblock EROFS hasil build untuk partisi ini ("cannot find valid
-# erofs superblock" pada dm-2 di console-ramoops -> init panic ->
-# bootloop logo Advan), sementara system EROFS terbaca normal.
-# Ukuran ext4 system_ext tetap muat di super. Partisi lain tetap EROFS.
-DEVICE_PARTITION_SYSTEM_EXT_FILESYSTEM=ext4
+# EROFS tanpa kompresi (plain layout) untuk SEMUA partisi EROFS:
+# builder tgzx menulis LZ4 big-pcluster 64KiB (incompat
+# ZERO_PADDING|COMPR_CFGS) yang gagal di-decompress kernel 5.10
+# (z_erofs_lz4_decompress failed -> init SIGBUS -> kernel panic,
+# console-ramoops exitcode 0x07) walau superblock-nya diterima.
+# Plain EROFS (incompat 0) terbaca semua kernel. Harganya ukuran
+# image sebesar isi file aslinya — karena itu daftar bloatware
+# debug disamakan agresifnya dengan release agar muat di super.
+DEVICE_EROFS_COMPRESS=false
+
+# system_ext kembali EROFS (plain, ikut aturan di atas) — override
+# ext4 sebelumnya hanya workaround untuk kegagalan big-pcluster itu.
+DEVICE_PARTITION_SYSTEM_EXT_FILESYSTEM=erofs
 
 # --- Release package ----------------------------------------------------------
 DEVICE_BUILD_OUTPUT=dynamic_zip

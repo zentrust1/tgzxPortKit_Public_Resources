@@ -1,41 +1,87 @@
-# Exclude list system One UI 9 — build DEBUG (dan dasar release).
-# Path relatif ke puncak image system; Samsung system-as-root, jadi semua
-# path diawali system/. Path yang tidak ada di firmware dilewati senyap,
-# jadi nama kandidat di bawah aman ditulis walau beda versi One UI.
-#
-# DEBUG hanya membuang bloat yang jelas tidak dibutuhkan untuk boot-test
-# pertama. Aplikasi yang masih mungkin dirujuk framework/settings
-# (SamsungAccount, Bixby inti, Galaxy Store, SmartThings, SamsungPay,
-# browser, kalender) SENGAJA dipertahankan di debug dan baru dibuang
-# di system_release.list — supaya boot pertama gagal karena sebab yang
-# jelas, bukan karena provider hilang.
-#
-# Setelah run probe berikutnya (ia kini juga melist isi system/app dan
-# system/priv-app), path di file ini bisa dikoreksi persis dari daftar itu.
+# Exclude list system One UI 9 — build DEBUG.
+# Isinya sekarang sama agresifnya dengan system_release.list: image
+# dibangun EROFS plain (tanpa kompresi, kernel 5.10 tidak bisa
+# decompress big-pcluster) sehingga butuh ruang sebesar isi file
+# aslinya dan harus muat di super 9,65GB. GameHub tetap dipertahankan.
+# Path tidak ada di firmware = dilewati senyap.
 
-# --- Consumer junk / demo ----------------------------------------------------
+# --- Sama dengan debug: consumer junk ----------------------------------------
 system/app/SamsungGlobalGoals
 system/priv-app/SamsungGlobalGoals
 system/app/KidsHome
 system/priv-app/KidsHome
 system/app/SamsungKids
 system/priv-app/SamsungKids
-
-# --- AR / emoji / game (fitur Samsung yang tidak ada HAL-nya di Advan) -------
 system/app/ARZone
 system/priv-app/ARZone
 system/app/AREmoji
 system/priv-app/AREmoji
-# GameLauncher/GamePlugins TIDAK dibuang: GameHub dipertahankan sesuai permintaan.
-
-# --- Bixby voice input saja (agent inti menyusul di release) -----------------
+# GameLauncher/GamePlugins TIDAK dibuang: GameHub dipertahankan.
 system/app/BixbyVoiceInput
 system/priv-app/BixbyVoiceInput
 system/app/BixbyWakeup
 system/priv-app/BixbyWakeup
-
-# --- Samsung Free / Daily (feed berita, bukan kebutuhan sistem) --------------
 system/app/SamsungFree
 system/priv-app/SamsungFree
 system/app/SamsungDaily
 system/priv-app/SamsungDaily
+
+# --- Agresif release: Bixby inti ----------------------------------------------
+system/app/BixbyAgent
+system/priv-app/BixbyAgent
+system/app/Bixby
+system/priv-app/Bixby
+
+# --- Galaxy Store / Themes / akun Samsung --------------------------------------
+system/app/SamsungGalaxyApp
+system/priv-app/SamsungGalaxyApp
+system/app/GalaxyStore
+system/priv-app/GalaxyStore
+system/app/GalaxyThemes
+system/priv-app/GalaxyThemes
+system/app/SamsungAccount
+system/priv-app/SamsungAccount
+
+# --- Samsung Pass / Pay / Wallet (butuh Knox+TEE Samsung, tidak jalan di MTK) --
+system/app/SamsungPass
+system/priv-app/SamsungPass
+system/app/SamsungPay
+system/priv-app/SamsungPay
+system/app/SBPay
+system/priv-app/SBPay
+system/app/SamsungWallet
+system/priv-app/SamsungWallet
+
+# --- KnoxGuard (pengunci carrier, bukan Knox sistem) -----------------------------
+system/app/KnoxGuard
+system/priv-app/KnoxGuard
+
+# --- SmartThings / QuickShare / Link to Windows ------------------------------------
+system/app/SmartThings
+system/priv-app/SmartThings
+system/app/LinkSharing
+system/priv-app/LinkSharing
+system/app/LinkToWindows
+system/priv-app/LinkToWindows
+
+# --- Aplikasi bawaan Samsung yang tergantikan app user ------------------------------
+system/app/SBrowser
+system/priv-app/SBrowser
+system/app/SamsungInternet
+system/priv-app/SamsungInternet
+system/app/VideoLibrary
+system/priv-app/VideoLibrary
+system/app/Email
+system/priv-app/Email
+system/app/SCalendar
+system/priv-app/SCalendar
+system/app/SamsungCalendar
+system/priv-app/SamsungCalendar
+system/app/Reminder
+system/priv-app/Reminder
+
+# CATATAN yang SENGAJA tidak dibuang walau terasa bloat:
+# SamsungCamera, SamsungDialer/InCallUI, SecContacts, MessagingService,
+# SystemUI, SecSettings, TelephonyUI — membuangnya menghilangkan fungsi
+# inti karena belum ada pengganti dari stock Advan. Tangani per fungsi
+# dari boot log, bukan dari daftar tebakan ini.
