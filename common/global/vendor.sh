@@ -19,15 +19,31 @@ sourceCodeName=$8
 deviceCodeName=$9
 featureConfig=${10}
 
-# ── 1. Port marker property: REMOVED in this fork ───────────────────────────
-# The sample added ro.vendor.tgzx.* here plus a ro.vendor.tgzx. context.
-# On Android 17 init that aborts second stage with:
-#   "Unable to serialize property contexts: Duplicate prefix match
-#    detected for 'ro.vendor.tgzx.'" -> InitFatalReboot (kernel panic).
-# (Our source vendor.sh added the same prefix a second time, making it
-# an exact duplicate in vendor_property_contexts.) No vendor marker
-# property is worth a bootloop: system ro.tgzx.* already identifies
-# the port. Do not re-add a vendor prefix here.
+# ── 1. Add a property to the vendor build.prop ──────────────────────────────
+# The vendor build.prop is at the top of the vendor partition.
+sudo chmod 666 $projectDir/build.prop
+echo "
+# Added by tgzx (common/global/vendor.sh)
+ro.vendor.tgzx.port=1
+ro.vendor.tgzx.source=${sourceCodeName}
+" | sudo tee -a $projectDir/build.prop > /dev/null
+sudo chmod 600 $projectDir/build.prop
+sudo chcon u:object_r:vendor_file:s0 $projectDir/build.prop
+
+# Vendor properties get their context in vendor_property_contexts.
+# Vendor config files are labeled vendor_configs_file.
+sudo chmod 666 $projectDir/etc/selinux/vendor_property_contexts
+echo "
+ro.vendor.tgzx. u:object_r:build_vendor_prop:s0
+" | sudo tee -a $projectDir/etc/selinux/vendor_property_contexts > /dev/null
+sudo chmod 644 $projectDir/etc/selinux/vendor_property_contexts
+sudo chcon u:object_r:vendor_configs_file:s0 $projectDir/etc/selinux/vendor_property_contexts
+
+# NOTE (fork ini): definisi ro.vendor.tgzx. di atas adalah SATU-SATUNYA.
+# Script sumber (sources/a155f_oneui9/vendor.sh) JANGAN menambahkannya
+# lagi — duplikat persis dari prefix yang sama membuat Android 17 init
+# abort: "Duplicate prefix match detected for 'ro.vendor.tgzx.'"
+# -> InitFatalReboot -> kernel panic (bukti: console-ramoops tester).
 
 # ── 2. Remove the precompiled SELinux policy ────────────────────────────────
 # The stock vendor ships a policy compiled together with the STOCK system.

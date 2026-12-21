@@ -23,8 +23,8 @@ featureConfig=$6
 # "Duplicate prefix match detected for 'ro.vendor.tgzx.'" ->
 # Failed to initialize property area -> InitFatalReboot -> kernel panic
 # (console-ramoops, exitcode 0x600) sesudah semua partisi berhasil
-# di-mount. Kedua penanda vendor itu sekarang dihapus dari kedua script.
-# Identitas port sudah cukup dari properti ro.tgzx.* di system.
+# di-mount. Definisi tunggalnya tetap ada di common/global/vendor.sh;
+# tambahan dobel di script inilah yang dihapus.
 
 # ── 2. File konfigurasi dari vendor Samsung ─────────────────────────────────
 # HANYA file yang terbukti dibutuhkan system Samsung dan tidak bentrok
