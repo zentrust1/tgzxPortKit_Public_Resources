@@ -322,12 +322,21 @@ jobs:
                 || true
             } | grep -E '^ro\.build\.version\.(sdk|release)=|^ro\.build\.fingerprint=|^ro\.product\.(model|name)=' \
               | tee probe/buildprop.txt || true
+            echo "== plat_property_contexts: baris ro.vendor / ro.tgzx / ro. ==" > probe/property-contexts.txt
+            {
+              tgzx utils cat "$SISTEM" system/etc/selinux/plat_property_contexts 2>/dev/null \
+                || tgzx utils cat "$SISTEM" etc/selinux/plat_property_contexts 2>/dev/null \
+                || true
+            } | grep -E '^ro\.vendor|^ro\.tgzx|^ro\.[[:space:]]' | tee -a probe/property-contexts.txt || true
+            echo "== isi system/etc/init (service Samsung) ==" > probe/init-list.txt
+            tgzx utils ls "$SISTEM" system/etc/init 2>/dev/null | tee -a probe/init-list.txt \
+              || tgzx utils ls "$SISTEM" etc/init 2>/dev/null | tee -a probe/init-list.txt || true
           fi
 
           {
             echo "## Probe One UI 9 / SM-A155F"
             echo '```text'
-            cat probe/partitions.txt probe/system-root.txt probe/buildprop.txt probe/apps.txt 2>/dev/null
+            cat probe/partitions.txt probe/system-root.txt probe/buildprop.txt probe/apps.txt probe/property-contexts.txt probe/init-list.txt 2>/dev/null
             echo '```'
             echo "SDK harus 37 dan device recipe ada di base_devices/sdk37/advan_x1."
             echo "Layout system: bila root image berisi folder 'system', SOURCE_SYSTEM_AS_ROOT=true sudah benar."
