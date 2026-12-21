@@ -23,4 +23,11 @@ featureConfig=$6
 #    bukan dari script ini.
 # 3) Boot animation Samsung dipertahankan dulu apa adanya.
 
-echo "product.sh (a155f_oneui9): belum ada perubahan aktif"
+# ── Buang oat aplikasi di product (hemat ruang plain EROFS, lihat system.sh) ──
+for d in $projectDir/app/*/oat $projectDir/priv-app/*/oat; do
+    if [ -d "$d" ]; then
+        sudo rm -rf $d
+    fi
+done
+
+echo "product.sh (a155f_oneui9): oat product dibuang, belum ada perubahan lain"

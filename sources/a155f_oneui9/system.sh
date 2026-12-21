@@ -47,6 +47,23 @@ ro.tgzx.oneui=9
 sudo chmod 600 $sys/build.prop
 sudo chcon u:object_r:system_file:s0 $sys/build.prop
 
+# ── 2b. Buang file oat/vdex/art precompile (hemat ruang plain EROFS) ───────
+# Image sekarang plain EROFS sebesar isi file aslinya; build terakhir
+# butuh 9810763776 byte super, lebih 156MB dari kapasitas 9654231040.
+# File oat/vdex adalah hasil kompilasi ART di pabrik Samsung — ART akan
+# membuatnya ulang sendiri saat first boot, jadi aman dibuang untuk
+# menghemat ruang (konsekuensinya first boot pertama lebih lama).
+for d in $sys/app/*/oat $sys/priv-app/*/oat; do
+    if [ -d "$d" ]; then
+        sudo rm -rf $d
+    fi
+done
+for f in $sys/framework/arm/boot* $sys/framework/arm64/boot*; do
+    if [ -f "$f" ]; then
+        sudo rm -f $f
+    fi
+done
+
 # ── 3. TODO dari boot log pertama (aktifkan bila terbukti perlu) ───────────
 # a) Properti Samsung yang memaksa hardware Samsung, contoh pola:
 #      sudo sed -i "s/^ro\.samsung\.feature\.camera=/&/" ... (hati-hati)

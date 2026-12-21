@@ -80,6 +80,10 @@ system/priv-app/SamsungCalendar
 system/app/Reminder
 system/priv-app/Reminder
 
+# --- Media besar: hemat ruang untuk plain EROFS (boot tanpa animasi Samsung) ---
+system/media/bootanimation.zip
+system/media/wallpapers
+
 # CATATAN yang SENGAJA tidak dibuang walau terasa bloat:
 # SamsungCamera, SamsungDialer/InCallUI, SecContacts, MessagingService,
 # SystemUI, SecSettings, TelephonyUI — membuangnya menghilangkan fungsi

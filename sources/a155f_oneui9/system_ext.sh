@@ -44,4 +44,11 @@ if [ -f $mappingFile ]; then
     sudo chcon u:object_r:system_file:s0 $mappingFile
 fi
 
-echo "system_ext.sh (a155f_oneui9): deklarasi mapping 31.0 ditambahkan"
+# ── Buang oat aplikasi di system_ext (hemat ruang plain EROFS, lihat system.sh) ──
+for d in $projectDir/app/*/oat $projectDir/priv-app/*/oat; do
+    if [ -d "$d" ]; then
+        sudo rm -rf $d
+    fi
+done
+
+echo "system_ext.sh (a155f_oneui9): deklarasi mapping 31.0 ditambahkan, oat dibuang"
