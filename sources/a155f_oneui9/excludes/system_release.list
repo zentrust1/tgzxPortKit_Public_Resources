@@ -78,9 +78,14 @@ system/priv-app/SamsungCalendar
 system/app/Reminder
 system/priv-app/Reminder
 
-# --- Media besar: hemat ruang untuk plain EROFS (boot tanpa animasi Samsung) ---
-system/media/bootanimation.zip
+# --- Media besar: hemat ruang untuk plain EROFS ---
 system/media/wallpapers
+
+# --- Google apps pilihan pemilik HP (bootanimation dipertahankan) ---
+system/app/Gmail
+system/priv-app/Gmail
+system/app/Maps
+system/priv-app/Maps
 
 # CATATAN yang SENGAJA tidak dibuang walau terasa bloat:
 # SamsungCamera, SamsungDialer/InCallUI, SecContacts, MessagingService,
