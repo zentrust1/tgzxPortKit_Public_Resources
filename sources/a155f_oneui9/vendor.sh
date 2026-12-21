@@ -16,24 +16,15 @@ buildType=$4
 toolsDirectory=$5
 featureConfig=$6
 
-# ── 1. Penanda di vendor build.prop + konteks propertinya ───────────────────
-if [ -f $projectDir/build.prop ]; then
-    sudo chmod 666 $projectDir/build.prop
-    echo "
-# sources/a155f_oneui9/vendor.sh
-ro.vendor.tgzx.port=1
-" | sudo tee -a $projectDir/build.prop > /dev/null
-    sudo chmod 600 $projectDir/build.prop
-    sudo chcon u:object_r:vendor_file:s0 $projectDir/build.prop
-fi
-if [ -f $projectDir/etc/selinux/vendor_property_contexts ]; then
-    sudo chmod 666 $projectDir/etc/selinux/vendor_property_contexts
-    echo "
-ro.vendor.tgzx. u:object_r:build_vendor_prop:s0
-" | sudo tee -a $projectDir/etc/selinux/vendor_property_contexts > /dev/null
-    sudo chmod 644 $projectDir/etc/selinux/vendor_property_contexts
-    sudo chcon u:object_r:vendor_configs_file:s0 $projectDir/etc/selinux/vendor_property_contexts
-fi
+# ── 1. Penanda vendor: DIBUANG (penyebab panic di build sebelumnya) ─────────
+# Blok lama di sini menambahkan ro.vendor.tgzx.port + konteks
+# ro.vendor.tgzx. yang SUDAH ditambahkan common/global/vendor.sh —
+# dobel persis di vendor_property_contexts. Android 17 init menolaknya:
+# "Duplicate prefix match detected for 'ro.vendor.tgzx.'" ->
+# Failed to initialize property area -> InitFatalReboot -> kernel panic
+# (console-ramoops, exitcode 0x600) sesudah semua partisi berhasil
+# di-mount. Kedua penanda vendor itu sekarang dihapus dari kedua script.
+# Identitas port sudah cukup dari properti ro.tgzx.* di system.
 
 # ── 2. File konfigurasi dari vendor Samsung ─────────────────────────────────
 # HANYA file yang terbukti dibutuhkan system Samsung dan tidak bentrok
@@ -47,4 +38,4 @@ fi
 #     fi
 # done
 
-echo "vendor.sh (a155f_oneui9): penanda vendor ditambahkan"
+echo "vendor.sh (a155f_oneui9): tidak ada penanda vendor (dihapus, lihat blok 1)"
