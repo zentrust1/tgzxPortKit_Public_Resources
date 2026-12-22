@@ -33,6 +33,14 @@
 #   zip artifact GitHub. upload = file besarnya ikut dipecah <50MB dan
 #   dikirim via bot (super.img 6,5GB jadi ~136 part). off = mati.
 #   Secret kosong = step Telegram dilewati tanpa menggagalkan build.
+#
+# SourceForge (opsional, step "Upload hasil ke SourceForge"):
+#   SF_USERNAME     username akun SourceForge
+#   SF_PROJECT      unix name project SourceForge (vars atau secret)
+#   SF_SSH_KEY      private key SSH yang public key-nya terdaftar di akun SF
+#   Upload via rsync ke frs.sourceforge.net:/home/frs/project/<project>/
+#   OneUI9-AdvanX1/<tipe>-<tanggal>-g<run>/ — secret tidak lengkap =
+#   step dilewati tanpa gagal. Input upload_sourceforge mematikan step.
 
 name: Port One UI 9 SM-A155F ke Advan X1
 
@@ -79,6 +87,11 @@ on:
         options:
           - sparse
           - raw
+      upload_sourceforge:
+        description: "Upload hasil build ke SourceForge via rsync/SSH (butuh secret SF_USERNAME, SF_PROJECT, SF_SSH_KEY; kosong = dilewati)"
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -139,7 +152,7 @@ jobs:
       - name: Install tools sistem (unzip, lz4, jq, protoc)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler secilc
+          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler secilc rsync openssh-client
 
       - name: Setup Java 21 (untuk tools fetch)
         uses: actions/setup-java@v4
@@ -507,6 +520,51 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      # Upload file hasil utama ke SourceForge FRS via rsync/SSH.
+      # Folder tujuan: OneUI9-AdvanX1/<tipe>-<tanggal>-g<run_number>/
+      # Secret tidak lengkap = dilewati tanpa menggagalkan build.
+      - name: Upload hasil ke SourceForge
+        id: upload-sourceforge
+        if: inputs.probe_only != true && inputs.upload_sourceforge == true && success()
+        env:
+          SF_USERNAME: ${{ secrets.SF_USERNAME }}
+          SF_PROJECT: ${{ vars.SF_PROJECT || secrets.SF_PROJECT }}
+          SF_SSH_KEY: ${{ secrets.SF_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SF_USERNAME" ] || [ -z "$SF_PROJECT" ] || [ -z "$SF_SSH_KEY" ]; then
+            echo "::warning::Secret SF_USERNAME/SF_PROJECT/SF_SSH_KEY belum lengkap - upload SourceForge dilewati."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SF_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          if [ "${{ inputs.build_type }}" = "release" ]; then
+            FILE=$(find work/out -name "*_release_ota.zip" | head -1 || true)
+          else
+            FILE=$(find work/out -name super.img | head -1 || true)
+          fi
+          if [ -z "$FILE" ]; then
+            echo "::error::file hasil tidak ditemukan di work/out"
+            exit 1
+          fi
+          FOLDER="OneUI9-AdvanX1/${{ inputs.build_type }}-$(date +%Y%m%d)-g${GITHUB_RUN_NUMBER}"
+          REMOTE="/home/frs/project/$SF_PROJECT/$FOLDER"
+          SSH="ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
+          echo "Membuat folder $REMOTE di SourceForge..."
+          $SSH "$SF_USERNAME@frs.sourceforge.net" "mkdir -p $REMOTE"
+          echo "Upload $FILE -> $REMOTE/"
+          rsync -av --no-progress -e "$SSH" "$FILE" "$SF_USERNAME@frs.sourceforge.net:$REMOTE/"
+          for f in work/out/*_out/BUILD_INFO.txt work/out/*_out/FLASHING.txt; do
+            if [ -f "$f" ]; then
+              rsync -av --no-progress -e "$SSH" "$f" "$SF_USERNAME@frs.sourceforge.net:$REMOTE/" || true
+            fi
+          done
+          SF_URL="https://sourceforge.net/projects/$SF_PROJECT/files/$FOLDER/$(basename "$FILE")/download"
+          echo "sf_url=$SF_URL" >> "$GITHUB_OUTPUT"
+          echo "SourceForge: $SF_URL" >> "$GITHUB_STEP_SUMMARY"
+
       # Kirim hasil ke Telegram lewat bot (secret TELEGRAM_BOT_TOKEN +
       # TELEGRAM_CHAT_ID). Selalu jalan (juga saat build gagal, untuk
       # notifikasi) kecuali mode off/probe; secret kosong = dilewati.
@@ -519,6 +577,7 @@ jobs:
           BUILD_TYPE: ${{ inputs.build_type }}
           JOB_STATUS: ${{ job.status }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SF_URL: ${{ steps.upload-sourceforge.outputs.sf_url }}
           ARTIFACT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.upload-artifact.outputs.artifact-id }}
         shell: bash
         run: bash .github/scripts/upload-telegram.sh

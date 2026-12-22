@@ -90,6 +90,10 @@ File: <code>$BASE</code> ($UKURAN byte)
 SHA256: <code>$SHA</code>
 Download <code>$BASE</code> (zip artifact): <a href=\"$ARTIFACT_LINK\">link unduh</a>"
 fi
+if [ -n "${SF_URL:-}" ]; then
+    PESAN="$PESAN
+SourceForge: <a href=\"$SF_URL\">$SF_URL</a>"
+fi
 kirim_pesan "$PESAN"
 
 # ── File txt kecil selalu ikut ──────────────────────────────────────────────
