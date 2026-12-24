@@ -423,6 +423,8 @@ jobs:
             ls -lhR work/out 2>/dev/null || true
             echo '--- tail build.log ---'
             tail -n 40 build.log 2>/dev/null || true
+            echo '--- cek SELinux ---'
+            tail -n 30 work/logs/selinux/* 2>/dev/null || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
