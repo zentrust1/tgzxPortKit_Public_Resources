@@ -94,7 +94,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-oneui9-${{ inputs.build_type }}
@@ -152,7 +152,7 @@ jobs:
       - name: Install tools sistem (unzip, lz4, jq, protoc)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler secilc rsync openssh-client
+          sudo apt-get install -y -qq curl unzip lz4 jq file protobuf-compiler secilc rsync openssh-client zstd
 
       - name: Setup Java 21 (untuk tools fetch)
         uses: actions/setup-java@v4
@@ -564,6 +564,46 @@ jobs:
           SF_URL="https://sourceforge.net/projects/$SF_PROJECT/files/$FOLDER/$(basename "$FILE")/download"
           echo "sf_url=$SF_URL" >> "$GITHUB_OUTPUT"
           echo "SourceForge: $SF_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      # Salinan di GitHub Releases: link langsung, bisa di-resume (aria2).
+      # Batas 2 GiB per file, jadi hasil dipecah; super.img dikompres zstd dulu.
+      - name: Upload hasil ke GitHub Releases
+        if: inputs.probe_only != true && success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_TYPE: ${{ inputs.build_type }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$BUILD_TYPE" = "release" ]; then
+            FILE=$(find work/out -name "*_release_ota.zip" | head -1)
+          else
+            FILE=$(find work/out -name super.img | head -1)
+          fi
+          test -s "$FILE"
+          # images/ sudah jadi artifact; dihapus agar disk runner cukup
+          rm -rf work/out/*_out/images
+          mkdir -p rel
+          NAMA=$(basename "$FILE")
+          if [ "$BUILD_TYPE" = "release" ]; then
+            split -b 1900M -d "$FILE" "rel/$NAMA.part-"
+          else
+            NAMA="$NAMA.zst"
+            zstd -T0 -3 -c "$FILE" | split -b 1900M -d - "rel/$NAMA.part-"
+          fi
+          (cd rel && sha256sum "$NAMA".part-* > SHA256SUMS.txt)
+          for f in work/out/*_out/BUILD_INFO.txt work/out/*_out/FLASHING.txt; do
+            if [ -f "$f" ]; then cp "$f" rel/; fi
+          done
+          TAG="oneui9-$BUILD_TYPE-b$GITHUB_RUN_NUMBER-$GITHUB_RUN_ATTEMPT"
+          gh release create "$TAG" rel/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "One UI 9 Advan X1 $BUILD_TYPE b$GITHUB_RUN_NUMBER" \
+            --notes "Unduh semua .part-*, lalu: cat $NAMA.part-* > $NAMA (file .zst: ekstrak dengan zstd -d)." \
+            --prerelease
+          rm -rf rel
+          echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
       # Kirim hasil ke Telegram lewat bot (secret TELEGRAM_BOT_TOKEN +
       # TELEGRAM_CHAT_ID). Selalu jalan (juga saat build gagal, untuk
