@@ -583,8 +583,6 @@ jobs:
             FILE=$(find work/out -name super.img | head -1)
           fi
           test -s "$FILE"
-          # images/ sudah jadi artifact; dihapus agar disk runner cukup
-          rm -rf work/out/*_out/images
           mkdir -p rel
           NAMA=$(basename "$FILE")
           if [ "$BUILD_TYPE" = "release" ]; then
@@ -605,6 +603,15 @@ jobs:
             --notes "Unduh semua .part-*, lalu: cat $NAMA.part-* > $NAMA (file .zst: ekstrak dengan zstd -d)." \
             --prerelease
           rm -rf rel
+          # Paket DSU siap pakai (tanpa membongkar super.img), khusus debug
+          if [ "$BUILD_TYPE" = "debug" ]; then
+            mkdir -p rel
+            (cd work/out/*_out/images && zip -q -1 - system.img system_ext.img product.img) \
+              | split -b 1900M -d - rel/dsu.zip.part-
+            (cd rel && sha256sum dsu.zip.part-* > SHA256SUMS-dsu.txt)
+            gh release upload "$TAG" rel/* --repo "$GITHUB_REPOSITORY"
+            rm -rf rel
+          fi
           echo "Release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
       # Kirim hasil ke Telegram lewat bot (secret TELEGRAM_BOT_TOKEN +
